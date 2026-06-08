@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Mirador · Fuente unificada de noticias</title>
+<meta name="description" content="Agregador de noticias RSS de Costa Rica e internacionales en español. Sin farándula, moda, chismes ni liga nacional.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4f0e6; --ink:#1a1714; --ink-soft:#4a443c; --line:#cdc4ad;
+    --accent:#9c2b1b; --accent-soft:#c0492f; --card:#fbf8f0; --shadow:rgba(26,23,20,.10);
+    --tag:#2c3a3a;
+  }
+  html[data-theme="dark"]{
+    --paper:#16140f; --ink:#ece5d4; --ink-soft:#a59c87; --line:#34301f;
+    --accent:#e0654a; --accent-soft:#f08363; --card:#1f1c14; --shadow:rgba(0,0,0,.4);
+    --tag:#8fb3a8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Newsreader",Georgia,serif; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(var(--line) 0.5px, transparent 0.5px);
+    background-size:22px 22px; background-position:-11px -11px;
+  }
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+
+  /* ---------- Masthead ---------- */
+  header.masthead{border-bottom:3px double var(--ink);padding:26px 0 16px;margin-top:14px}
+  .masthead-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .brand h1{
+    font-family:"Fraunces",serif;font-weight:900;font-size:clamp(38px,7vw,76px);
+    letter-spacing:-1.5px;line-height:.92;
+  }
+  .brand .sub{font-family:"Archivo",sans-serif;font-size:11px;letter-spacing:3px;
+    text-transform:uppercase;color:var(--ink-soft);margin-top:8px}
+  .meta-col{text-align:right;font-family:"Archivo",sans-serif;font-size:12px;color:var(--ink-soft);line-height:1.6}
+  .meta-col .stat{color:var(--ink);font-weight:600}
+  .rule-row{display:flex;justify-content:space-between;font-family:"Archivo",sans-serif;
+    font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--ink-soft);
+    border-top:1px solid var(--line);margin-top:14px;padding-top:8px}
+
+  /* ---------- Controls ---------- */
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:16px 0;
+    border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;
+    background:var(--paper);backdrop-filter:saturate(1.1)}
+  .search{flex:1;min-width:200px;position:relative}
+  .search input{width:100%;padding:9px 12px 9px 32px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);font-family:"Archivo",sans-serif;font-size:14px;border-radius:2px}
+  .search svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);opacity:.5}
+  select,button.ctl{font-family:"Archivo",sans-serif;font-size:13px;padding:9px 12px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:2px;cursor:pointer}
+  .seg{display:flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+  .seg button{font-family:"Archivo",sans-serif;font-size:12px;padding:9px 12px;border:0;
+    background:var(--card);color:var(--ink-soft);cursor:pointer;border-left:1px solid var(--line)}
+  .seg button:first-child{border-left:0}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+  button.refresh{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  button.refresh:hover{background:var(--accent-soft)}
+  button.icon{padding:9px 11px}
+
+  /* ---------- Feed status ---------- */
+  /* ---------- RSS panel ---------- */
+  .rss-panel{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:18px 0;
+    border-bottom:1px solid var(--line)}
+  .rss-row strong{font-family:"Fraunces",serif;font-size:16px;display:block;margin-bottom:4px}
+  .rss-row p{font-family:"Archivo",sans-serif;font-size:12.5px;color:var(--ink-soft);margin-bottom:10px}
+  .copybox{display:flex;gap:8px}
+  .copybox input{flex:1;font-family:"Archivo",sans-serif;font-size:12.5px;padding:8px 10px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:2px}
+  @media(max-width:560px){.rss-panel{grid-template-columns:1fr}}
+
+  .status-bar{font-family:"Archivo",sans-serif;font-size:11.5px;color:var(--ink-soft);
+    padding:10px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .pill{border:1px solid var(--line);border-radius:20px;padding:3px 9px;display:inline-flex;
+    align-items:center;gap:5px;background:var(--card)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-soft)}
+  .pill.ok .dot{background:#3c8a4e}.pill.err .dot{background:var(--accent)}
+  .pill.load .dot{background:#c79a2b;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+
+  /* ---------- Grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:26px;padding:26px 0 60px}
+  article.story{background:var(--card);border:1px solid var(--line);border-radius:3px;overflow:hidden;
+    display:flex;flex-direction:column;box-shadow:0 1px 0 var(--shadow);
+    transition:transform .15s ease,box-shadow .15s ease;opacity:0;animation:rise .5s ease forwards}
+  article.story:hover{transform:translateY(-3px);box-shadow:0 10px 26px var(--shadow)}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .thumb{position:relative;aspect-ratio:16/9;background:#0000000d;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease}
+  article.story:hover .thumb img{transform:scale(1.04)}
+  .badge{position:absolute;top:8px;left:8px;font-family:"Archivo",sans-serif;font-size:9.5px;
+    letter-spacing:1.5px;text-transform:uppercase;background:var(--ink);color:var(--paper);
+    padding:3px 7px;border-radius:2px}
+  .media-flag{position:absolute;top:8px;right:8px;display:flex;gap:5px}
+  .media-flag span{background:rgba(0,0,0,.7);color:#fff;font-size:10px;width:22px;height:22px;
+    border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .body{padding:15px 16px 18px;display:flex;flex-direction:column;flex:1}
+  .src{font-family:"Archivo",sans-serif;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--accent);font-weight:600;margin-bottom:7px;display:flex;justify-content:space-between}
+  .src time{color:var(--ink-soft);font-weight:400;letter-spacing:.5px}
+  h2.title{font-family:"Fraunces",serif;font-weight:600;font-size:20px;line-height:1.15;margin-bottom:9px}
+  h2.title a{text-decoration:none}
+  h2.title a:hover{color:var(--accent)}
+  .excerpt{font-size:15px;color:var(--ink-soft);flex:1;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .player{margin-top:12px}
+  .player audio{width:100%;height:34px}
+  .player video,.player iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:2px;display:block}
+  .read{font-family:"Archivo",sans-serif;font-size:12px;font-weight:600;color:var(--accent);
+    text-decoration:none;margin-top:12px;display:inline-flex;align-items:center;gap:5px}
+  .read:hover{gap:9px}
+
+  .empty,.loading-big{text-align:center;padding:80px 20px;color:var(--ink-soft);font-style:italic;font-size:18px}
+  footer{border-top:3px double var(--ink);padding:24px 0 50px;font-family:"Archivo",sans-serif;
+    font-size:11.5px;color:var(--ink-soft);text-align:center;line-height:1.8}
+  footer code{font-size:11px;background:var(--card);padding:1px 5px;border:1px solid var(--line);border-radius:2px}
+  .skel{background:linear-gradient(90deg,var(--line)22%,transparent 40%,var(--line)60%);
+    background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  @media(max-width:560px){.meta-col{text-align:left}.masthead-top{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="masthead-top">
+      <div class="brand">
+        <h1>El&nbsp;Mirador</h1>
+        <div class="sub">Fuente unificada · Costa Rica &amp; el mundo · sin ruido</div>
+      </div>
+      <div class="meta-col">
+        <div id="todayDate">—</div>
+        <div><span class="stat" id="countNum">0</span> notas vigentes</div>
+        <div><span class="stat" id="dupNum">0</span> duplicados filtrados</div>
+      </div>
+    </div>
+    <div class="rule-row">
+      <span>Edición continua</span>
+      <span>Política · Economía · Mundo · Ciencia · Tecnología</span>
+      <span id="lastUpd">Actualizando…</span>
+    </div>
+  </header>
+
+  <div class="controls">
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Buscar en todas las fuentes…">
+    </label>
+    <select id="sourceFilter"><option value="">Todas las fuentes</option></select>
+    <div class="seg" id="mediaSeg">
+      <button data-m="all" class="on">Todo</button>
+      <button data-m="image">Imagen</button>
+      <button data-m="audio">Audio</button>
+      <button data-m="video">Video</button>
+    </div>
+    <select id="sortBy">
+      <option value="date">Más recientes</option>
+      <option value="source">Por fuente</option>
+    </select>
+    <button class="ctl" id="rssBtn" title="Suscribirse / exportar">⤓ RSS</button>
+    <button class="ctl icon" id="themeBtn" title="Cambiar tema">◐</button>
+    <button class="ctl refresh" id="refreshBtn">↻ Actualizar</button>
+  </div>
+
+  <div id="rssPanel" class="rss-panel" hidden>
+    <div class="rss-row">
+      <strong>Fuente unificada (filtrada, sin duplicados)</strong>
+      <p>Pega esta URL en tu lector de RSS. La genera el GitHub Action cada hora.</p>
+      <div class="copybox">
+        <input id="feedUrl" type="text" readonly>
+        <button class="ctl" id="copyFeed">Copiar</button>
+      </div>
+    </div>
+    <div class="rss-row">
+      <strong>OPML — fuentes individuales</strong>
+      <p>Para suscribirte a cada medio por separado (sin filtros) en Feedly, Inoreader, etc.</p>
+      <button class="ctl" id="opmlBtn">⤓ Descargar OPML</button>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+  <main id="grid" class="grid"></main>
+
+  <footer>
+    <div><strong>El Mirador</strong> — agregador estático. Edita las fuentes y los filtros directamente en <code>index.html</code>.</div>
+    <div id="footMeta"></div>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   1. FUENTES  —  edita / agrega libremente aquí
+   ============================================================ */
+const FEEDS = [
+  // --- Costa Rica ---
+  { name:"CRHoy",               cat:"Costa Rica", url:"https://www.crhoy.com/feed/" },
+  { name:"Delfino.cr",          cat:"Costa Rica", url:"https://delfino.cr/feed" },
+  { name:"Semanario U.",        cat:"Costa Rica", url:"https://semanariouniversidad.com/feed/" },
+  { name:"El Observador",       cat:"Costa Rica", url:"https://observador.cr/feed/" },
+  { name:"El Mundo CR",         cat:"Costa Rica", url:"https://www.elmundo.cr/feed/" },
+  { name:"La República",        cat:"Costa Rica", url:"https://www.larepublica.net/rss" },
+  // --- Internacional en español ---
+  { name:"BBC Mundo",           cat:"Mundo",      url:"https://feeds.bbci.co.uk/mundo/rss.xml" },
+  { name:"DW Español",          cat:"Mundo",      url:"https://rss.dw.com/xml/rss-es-all" },
+  { name:"France 24",           cat:"Mundo",      url:"https://www.france24.com/es/rss" },
+  { name:"El País",             cat:"Mundo",      url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada" },
+  { name:"El País Internac.",   cat:"Mundo",      url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada" },
+  { name:"CNN en Español",      cat:"Mundo",      url:"https://cnnespanol.cnn.com/feed/" },
+  { name:"Euronews",            cat:"Mundo",      url:"https://es.euronews.com/rss" },
+  // --- Ciencia / Tecnología / Economía ---
+  { name:"El País Ciencia",     cat:"Ciencia",    url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/ciencia/portada" },
+  { name:"El País Tecnología",  cat:"Tecnología", url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/tecnologia/portada" },
+];
+
+/* ============================================================
+   2. FILTROS DE EXCLUSIÓN  —  edita las palabras a tu gusto
+   Se comparan sin acentos y con límite de palabra (\b) para
+   reducir falsos positivos. Si CUALQUIERA aparece en título,
+   categorías o enlace, la nota se descarta.
+   ============================================================ */
+const BLOCK = {
+  farandula: ["farandula","espectaculo","espectaculos","celebridad","celebridades",
+              "famoso","famosa","famosos","red carpet","alfombra roja","reality",
+              "influencer","tiktoker","cantante revela","actriz","actor revela"],
+  chismes:   ["chisme","chismes","rumor","romance","infidelidad","noviazgo","ampay",
+              "vida privada","embarazo de","se separan","se divorcian","beso","escandalo amoroso"],
+  moda:      ["moda","pasarela","fashion","outfit","glamour","maquillaje","belleza",
+              "tendencia de moda","look del","desfile de moda","estilismo"],
+  // Fútbol NACIONAL de Costa Rica (liga nacional) — NO el fútbol internacional
+  futbolCR:  ["liga nacional","primera division","saprissa","alajuelense","herediano",
+              "cartagines","puntarenas fc","santos de guapiles","liga deportiva alajuelense",
+              "deportivo saprissa","unafut","fedefutbol","liga promerica","municipal perez zeledon",
+              "guanacasteca","sporting fc","futbol nacional","torneo nacional"],
+};
+const BLOCK_WORDS = Object.values(BLOCK).flat();
+
+/* ============================================================
+   3. INFRAESTRUCTURA
+   ============================================================ */
+const PROXIES = [
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  u => `https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(u)}`,
+];
+
+const norm = s => (s||"").toLowerCase()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/[^a-z0-9áéíóúñ ]/gi," ").replace(/\s+/g," ").trim();
+
+const stripHtml = h => { const d=document.createElement("div"); d.innerHTML=h||""; return (d.textContent||"").trim(); };
+
+function isBlocked(item){
+  const hay = norm(item.title + " " + item.categories.join(" ") + " " + item.link + " " + item.descRaw);
+  return BLOCK_WORDS.some(w => {
+    const wn = norm(w);
+    const re = new RegExp("\\b" + wn.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\b");
+    return re.test(hay);
+  });
+}
+
+// Busca elementos hijos por nombre local, ignorando el prefijo de namespace
+function els(parent, local){
+  return Array.from(parent.getElementsByTagName("*")).filter(n =>
+    (n.localName||n.nodeName.replace(/^.*:/,"")).toLowerCase() === local.toLowerCase());
+}
+function firstText(parent, local){ const e = els(parent, local)[0]; return e ? e.textContent.trim() : ""; }
+
+function extractMedia(node){
+  let image="", audio="", video="", youtube="";
+  // enclosures + media:content
+  const candidates = [...els(node,"enclosure"), ...els(node,"content"), ...els(node,"thumbnail")];
+  for(const c of candidates){
+    const type = (c.getAttribute("type")||"").toLowerCase();
+    const medium = (c.getAttribute("medium")||"").toLowerCase();
+    const url = c.getAttribute("url") || c.getAttribute("href") || "";
+    if(!url) continue;
+    if((type.startsWith("image")||medium==="image"||/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url)) && !image) image=url;
+    else if((type.startsWith("audio")||medium==="audio"||/\.(mp3|ogg|m4a|aac)(\?|$)/i.test(url)) && !audio) audio=url;
+    else if((type.startsWith("video")||medium==="video"||/\.(mp4|webm|m4v)(\?|$)/i.test(url)) && !video) video=url;
+  }
+  // imagen embebida en el contenido
+  const content = firstText(node,"encoded") || firstText(node,"description") || firstText(node,"summary");
+  if(!image){ const m = content.match(/<img[^>]+src=["']([^"']+)["']/i); if(m) image=m[1]; }
+  // youtube en enlace
+  const link = firstText(node,"link") || (els(node,"link")[0]?.getAttribute("href")||"");
+  const yt = link.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{11})/);
+  if(yt) youtube = yt[1];
+  return {image, audio, video, youtube};
+}
+
+function parseFeed(xmlText, feed){
+  const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+  if(doc.querySelector("parsererror")) throw new Error("XML inválido");
+  const nodes = [...doc.getElementsByTagName("item"), ...doc.getElementsByTagName("entry")];
+  return nodes.map(n => {
+    const linkEl = els(n,"link")[0];
+    const link = firstText(n,"link") || linkEl?.getAttribute("href") || "";
+    const descRaw = firstText(n,"description") || firstText(n,"summary") || firstText(n,"encoded");
+    const dateStr = firstText(n,"pubDate") || firstText(n,"published") || firstText(n,"updated") || firstText(n,"date");
+    const m = extractMedia(n);
+    return {
+      title: stripHtml(firstText(n,"title")),
+      link, descRaw,
+      excerpt: stripHtml(descRaw).slice(0,260),
+      date: dateStr ? new Date(dateStr) : null,
+      categories: els(n,"category").map(c => c.textContent.trim()),
+      source: feed.name, cat: feed.cat,
+      ...m,
+    };
+  });
+}
+
+async function fetchFeed(feed){
+  for(const p of PROXIES){
+    try{
+      const res = await fetch(p(feed.url), {cache:"no-store"});
+      if(!res.ok) continue;
+      const txt = await res.text();
+      if(txt && /<(rss|feed|rdf)/i.test(txt)) return parseFeed(txt, feed);
+    }catch(e){ /* probar siguiente proxy */ }
+  }
+  throw new Error("sin respuesta de proxies");
+}
+
+// Parsea el feed.xml unificado que genera el Action: la fuente va en dc:creator
+function parseUnified(xmlText){
+  const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+  if(doc.querySelector("parsererror")) throw new Error("XML inválido");
+  return Array.from(doc.getElementsByTagName("item")).map(n=>{
+    const descRaw = firstText(n,"description") || firstText(n,"encoded");
+    const dateStr = firstText(n,"pubDate");
+    const cats = els(n,"category").map(c=>c.textContent.trim());
+    return {
+      title: stripHtml(firstText(n,"title")),
+      link: firstText(n,"link"),
+      descRaw,
+      excerpt: stripHtml(descRaw).slice(0,260),
+      date: dateStr ? new Date(dateStr) : null,
+      categories: cats,
+      source: firstText(n,"creator") || "Fuente",
+      cat: cats[0] || "Noticias",
+      ...extractMedia(n),
+    };
+  });
+}
+
+// Intenta el feed.xml del mismo origen (sin CORS, sin proxies). Devuelve null si no existe.
+async function loadUnified(){
+  try{
+    const res = await fetch("feed.xml", {cache:"no-store"});
+    if(!res.ok) return null;
+    const txt = await res.text();
+    if(!/<(rss|feed)/i.test(txt)) return null;
+    const items = parseUnified(txt);
+    return items.length ? items : null;
+  }catch(e){ return null; }
+}
+
+/* ============================================================
+   4. ESTADO + RENDER
+   ============================================================ */
+let ALL = [], DUPES = 0;
+const state = { q:"", source:"", media:"all", sort:"date" };
+const $ = s => document.querySelector(s);
+
+function dedupe(items){
+  const seen = new Set(); const out = [];
+  for(const it of items){
+    const key = norm(it.title).split(" ").slice(0,9).join(" ");
+    if(!key) continue;
+    if(seen.has(key)){ DUPES++; continue; }
+    seen.add(key); out.push(it);
+  }
+  return out;
+}
+
+function visible(){
+  let list = ALL.slice();
+  if(state.source) list = list.filter(i => i.source===state.source);
+  if(state.media==="image") list = list.filter(i => i.image);
+  if(state.media==="audio") list = list.filter(i => i.audio);
+  if(state.media==="video") list = list.filter(i => i.video || i.youtube);
+  if(state.q){ const q = norm(state.q);
+    list = list.filter(i => norm(i.title+" "+i.excerpt+" "+i.source).includes(q)); }
+  if(state.sort==="date") list.sort((a,b)=>(b.date?.getTime()||0)-(a.date?.getTime()||0));
+  else list.sort((a,b)=> a.source.localeCompare(b.source) || (b.date?.getTime()||0)-(a.date?.getTime()||0));
+  return list;
+}
+
+const fmtDate = d => !d||isNaN(d) ? "" : d.toLocaleDateString("es-CR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+
+function card(it, i){
+  const flags = [it.image?'<span title="Imagen">▣</span>':'', it.audio?'<span title="Audio">♪</span>':'', (it.video||it.youtube)?'<span title="Video">▷</span>':''].join("");
+  let player = "";
+  if(it.media!=="x"){
+    if(it.audio) player += `<div class="player"><audio controls preload="none" src="${it.audio}"></audio></div>`;
+    if(it.youtube) player += `<div class="player"><iframe loading="lazy" allowfullscreen src="https://www.youtube-nocookie.com/embed/${it.youtube}"></iframe></div>`;
+    else if(it.video) player += `<div class="player"><video controls preload="none" src="${it.video}"></video></div>`;
+  }
+  const thumb = it.image
+    ? `<div class="thumb"><img loading="lazy" src="${it.image}" alt="" onerror="this.parentElement.style.display='none'"><span class="badge">${it.cat}</span>${flags?`<div class="media-flag">${flags}</div>`:''}</div>`
+    : "";
+  return `<article class="story" style="animation-delay:${Math.min(i,12)*30}ms">
+    ${thumb}
+    <div class="body">
+      <div class="src"><span>${it.source}</span><time>${fmtDate(it.date)}</time></div>
+      <h2 class="title"><a href="${it.link}" target="_blank" rel="noopener">${it.title||"(sin título)"}</a></h2>
+      <p class="excerpt">${it.excerpt||""}</p>
+      ${player}
+      <a class="read" href="${it.link}" target="_blank" rel="noopener">Leer la nota →</a>
+    </div>
+  </article>`;
+}
+
+function render(){
+  const list = visible();
+  $("#countNum").textContent = ALL.length;
+  $("#dupNum").textContent = DUPES;
+  $("#grid").innerHTML = list.length
+    ? list.map(card).join("")
+    : `<div class="empty">No hay notas que coincidan con el filtro.</div>`;
+}
+
+function renderStatus(states){
+  $("#statusBar").innerHTML = FEEDS.map(f=>{
+    const s = states[f.name] || "load";
+    const cls = s==="ok"?"ok":s==="err"?"err":"load";
+    return `<span class="pill ${cls}"><span class="dot"></span>${f.name}</span>`;
+  }).join("");
+}
+
+async function load(){
+  ALL=[]; DUPES=0;
+  $("#grid").innerHTML = `<div class="loading-big">Reuniendo y depurando fuentes…</div>`;
+  $("#lastUpd").textContent = "Actualizando…";
+  renderStatus({});
+
+  // 1) PRIORIDAD: feed.xml del mismo origen (lo genera el Action; sin CORS, confiable)
+  const unified = await loadUnified();
+  if(unified){
+    ALL = dedupe(unified.filter(it => it.title && !isBlocked(it)));
+    const st={}; FEEDS.forEach(f=>st[f.name]="ok"); renderStatus(st);
+    render();
+    $("#lastUpd").textContent = "Act. " + new Date().toLocaleTimeString("es-CR",{hour:"2-digit",minute:"2-digit"});
+    $("#footMeta").textContent = `Cargado desde feed.xml · ${ALL.length} notas`;
+    return;
+  }
+
+  // 2) FALLBACK: traer cada feed en vivo vía proxies CORS
+  const states={}, errs={};
+  const results = await Promise.allSettled(FEEDS.map(async f=>{
+    try{ const items=await fetchFeed(f); states[f.name]="ok"; renderStatus(states); return items; }
+    catch(e){ states[f.name]="err"; errs[f.name]=e.message; renderStatus(states); return []; }
+  }));
+  let raw=[];
+  results.forEach(r=>{ if(r.status==="fulfilled") raw=raw.concat(r.value); });
+  ALL = dedupe(raw.filter(it => it.title && !isBlocked(it)));
+  const okCount = Object.values(states).filter(s=>s==="ok").length;
+
+  if(ALL.length){
+    render();
+    $("#footMeta").textContent = `En vivo (proxies): ${okCount}/${FEEDS.length} fuentes · ${ALL.length} notas · ${DUPES} duplicados`;
+  } else {
+    const sandbox = !/^https?:$/.test(location.protocol);
+    $("#grid").innerHTML = `<div class="empty" style="font-style:normal;text-align:left;max-width:640px;margin:0 auto">
+      <p style="font-family:'Fraunces',serif;font-size:26px;color:var(--ink);margin-bottom:16px">No se pudo cargar ninguna fuente</p>
+      ${ sandbox
+        ? `<p>El visor se está ejecutando en <code>${location.protocol}</code> (preview o archivo local). Los navegadores bloquean la lectura de feeds externos fuera de un sitio web real, así que aquí nunca va a cargar.</p>
+           <p style="margin-top:12px"><strong>Solución:</strong> súbelo a GitHub Pages y ábrelo desde <code>https://usuario.github.io/repo/</code>. Cuando el Action genere <code>feed.xml</code>, el visor lo lee directo (sin proxies).</p>`
+        : `<p>Estás en un sitio real, pero ni <code>feed.xml</code> ni los proxies CORS respondieron.</p>
+           <p style="margin-top:12px"><strong>Recomendado:</strong> entrá a la pestaña <em>Actions</em> del repo y ejecutá "Actualizar feed RSS". Eso genera <code>feed.xml</code> y el visor deja de depender de proxies.</p>
+           <p style="margin-top:12px;font-size:12px;color:var(--ink-soft)">Proxies (en vivo): ${Object.entries(errs).slice(0,5).map(([k,v])=>`${k} → ${v}`).join(' · ')||'sin respuesta'}</p>` }
+    </div>`;
+    $("#footMeta").textContent = "Sin datos — ver mensaje";
+  }
+  $("#lastUpd").textContent = "Act. " + new Date().toLocaleTimeString("es-CR",{hour:"2-digit",minute:"2-digit"});
+}
+
+/* ============================================================
+   5. UI / eventos
+   ============================================================ */
+function buildSourceFilter(){
+  const sel = $("#sourceFilter");
+  FEEDS.forEach(f=>{ const o=document.createElement("option"); o.value=f.name; o.textContent=`${f.name} · ${f.cat}`; sel.appendChild(o); });
+}
+$("#q").addEventListener("input", e=>{ state.q=e.target.value; render(); });
+$("#sourceFilter").addEventListener("change", e=>{ state.source=e.target.value; render(); });
+$("#sortBy").addEventListener("change", e=>{ state.sort=e.target.value; render(); });
+$("#mediaSeg").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  $("#mediaSeg").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); state.media=b.dataset.m; render();
+});
+$("#refreshBtn").addEventListener("click", load);
+$("#themeBtn").addEventListener("click", ()=>{
+  const h=document.documentElement;
+  h.dataset.theme = h.dataset.theme==="dark" ? "light" : "dark";
+});
+
+/* ---- RSS / OPML ---- */
+// URL del feed unificado que genera el GitHub Action (vive junto al index.html).
+// En GitHub Pages será https://usuario.github.io/repo/feed.xml.
+// En preview/sandbox (about:srcdoc) o file:// no se puede resolver, así que damos guía.
+let FEED_XML_URL = "feed.xml";
+try {
+  if (/^https?:$/.test(location.protocol)) {
+    FEED_XML_URL = new URL("feed.xml", location.href).href;
+  } else {
+    FEED_XML_URL = "Súbelo a GitHub Pages → https://USUARIO.github.io/REPO/feed.xml";
+  }
+} catch (e) {
+  FEED_XML_URL = "Súbelo a GitHub Pages → https://USUARIO.github.io/REPO/feed.xml";
+}
+$("#feedUrl").value = FEED_XML_URL;
+$("#rssBtn").addEventListener("click", ()=>{ const p=$("#rssPanel"); p.hidden=!p.hidden; });
+$("#copyFeed").addEventListener("click", async ()=>{
+  try{ await navigator.clipboard.writeText(FEED_XML_URL); $("#copyFeed").textContent="✓ Copiado"; }
+  catch{ $("#feedUrl").select(); document.execCommand("copy"); $("#copyFeed").textContent="✓ Copiado"; }
+  setTimeout(()=>$("#copyFeed").textContent="Copiar",1500);
+});
+$("#opmlBtn").addEventListener("click", ()=>{
+  const xmlEsc = s => (s||"").replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
+  const outlines = FEEDS.map(f =>
+    `    <outline type="rss" text="${xmlEsc(f.name)}" title="${xmlEsc(f.name)}" xmlUrl="${xmlEsc(f.url)}"/>`
+  ).join("\n");
+  const opml = `<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>El Mirador — fuentes</title></head>
+  <body>
+${outlines}
+  </body>
+</opml>`;
+  const blob = new Blob([opml], {type:"text/xml"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "el-mirador-fuentes.opml"; a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$("#todayDate").textContent = new Date().toLocaleDateString("es-CR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+buildSourceFilter();
+load();
+</script>
+</body>
+</html>

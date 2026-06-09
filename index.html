@@ -207,14 +207,13 @@ const FEEDS = [
   { name:"El Observador",       cat:"Costa Rica", url:"https://observador.cr/feed/" },
   { name:"El Mundo CR",         cat:"Costa Rica", url:"https://www.elmundo.cr/feed/" },
   { name:"La República",        cat:"Costa Rica", url:"https://www.larepublica.net/rss" },
-  // --- Internacional en español ---
+  // --- Internacional en español (ENFOQUE MUNDIAL — secciones internacionales, no portadas locales) ---
   { name:"BBC Mundo",           cat:"Mundo",      url:"https://feeds.bbci.co.uk/mundo/rss.xml" },
+  { name:"El País Internac.",   cat:"Mundo",      url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada" },
   { name:"DW Español",          cat:"Mundo",      url:"https://rss.dw.com/xml/rss-es-all" },
   { name:"France 24",           cat:"Mundo",      url:"https://www.france24.com/es/rss" },
-  { name:"El País",             cat:"Mundo",      url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada" },
-  { name:"El País Internac.",   cat:"Mundo",      url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada" },
-  { name:"CNN en Español",      cat:"Mundo",      url:"https://cnnespanol.cnn.com/feed/" },
   { name:"Euronews",            cat:"Mundo",      url:"https://es.euronews.com/rss" },
+  { name:"Noticias ONU",        cat:"Mundo",      url:"https://news.un.org/feed/subscribe/es/news/all/rss.xml" },
   // --- Ciencia / Tecnología / Economía ---
   { name:"El País Ciencia",     cat:"Ciencia",    url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/ciencia/portada" },
   { name:"El País Tecnología",  cat:"Tecnología", url:"https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/tecnologia/portada" },
@@ -242,6 +241,19 @@ const BLOCK = {
 };
 const BLOCK_WORDS = Object.values(BLOCK).flat();
 
+/* Ruido LOCAL de otros países (política/sucesos internos sin impacto mundial).
+   SOLO se aplica a fuentes internacionales — NUNCA a las de Costa Rica.
+   Es una lista subjetiva: amplíala con lo que veas que sobra. */
+const BLOCK_FOREIGN_LOCAL = [
+  // España (lo que más "ensucia" los feeds europeos)
+  "comunidad de madrid","generalitat","ayuntamiento de","diputacion","junta de andalucia",
+  "mossos","ertzaintza","guardia civil","selectividad","ley del solo si","puigdemont","feijoo",
+  // Francia
+  "asamblea nacional francesa","eliseo","ayuntamiento de paris",
+  // genéricos de sucesos puramente locales
+  "loteria nacional","sorteo de","el tiempo en","trafico en",
+];
+
 /* ============================================================
    3. INFRAESTRUCTURA
    ============================================================ */
@@ -257,13 +269,17 @@ const norm = s => (s||"").toLowerCase()
 
 const stripHtml = h => { const d=document.createElement("div"); d.innerHTML=h||""; return (d.textContent||"").trim(); };
 
+function matchAny(hay, words){
+  return words.some(w => {
+    const wn = norm(w);
+    return new RegExp("\\b" + wn.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\b").test(hay);
+  });
+}
 function isBlocked(item){
   const hay = norm(item.title + " " + item.categories.join(" ") + " " + item.link + " " + item.descRaw);
-  return BLOCK_WORDS.some(w => {
-    const wn = norm(w);
-    const re = new RegExp("\\b" + wn.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\b");
-    return re.test(hay);
-  });
+  if(matchAny(hay, BLOCK_WORDS)) return true;                                   // farándula/moda/chismes/fútbol CR (todas)
+  if(item.cat !== "Costa Rica" && matchAny(hay, BLOCK_FOREIGN_LOCAL)) return true; // ruido local extranjero (solo internacionales)
+  return false;
 }
 
 // Busca elementos hijos por nombre local, ignorando el prefijo de namespace
@@ -355,7 +371,7 @@ function parseUnified(xmlText){
 // Intenta el feed.xml del mismo origen (sin CORS, sin proxies). Devuelve null si no existe.
 async function loadUnified(){
   try{
-    const res = await fetch("feed.xml", {cache:"no-store"});
+    const res = await fetch("feed.xml?_=" + Date.now(), {cache:"no-store"});  // cache-bust: siempre la última que generó el Action
     if(!res.ok) return null;
     const txt = await res.text();
     if(!/<(rss|feed)/i.test(txt)) return null;
@@ -439,6 +455,7 @@ function renderStatus(states){
 
 async function load(){
   ALL=[]; DUPES=0;
+  window.__lastLoad = Date.now();
   $("#grid").innerHTML = `<div class="loading-big">Reuniendo y depurando fuentes…</div>`;
   $("#lastUpd").textContent = "Actualizando…";
   renderStatus({});
@@ -546,7 +563,13 @@ ${outlines}
 
 $("#todayDate").textContent = new Date().toLocaleDateString("es-CR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 buildSourceFilter();
-load();
+
+/* ---- Auto-actualización ---- */
+load();                                                   // al entrar / refrescar
+setInterval(load, 15 * 60 * 1000);                        // cada 15 min con la pestaña abierta
+document.addEventListener("visibilitychange", ()=>{       // al volver a la pestaña (máx. 1 vez/min)
+  if(!document.hidden && Date.now() - (window.__lastLoad||0) > 60000) load();
+});
 </script>
 </body>
 </html>

@@ -1,0 +1,40 @@
+name: Actualizar feed RSS
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"     # cada 30 minutos
+  workflow_dispatch:           # permite ejecutarlo a mano desde la pestaña Actions
+  push:
+    branches: [ main ]
+    paths: [ "generate-feed.mjs", ".github/workflows/feed.yml" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feed-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci || npm install
+
+      - name: Generar feed.xml
+        run: node generate-feed.mjs
+
+      - name: Commit si hubo cambios
+        run: |
+          git config user.name  "feed-bot"
+          git config user.email "feed-bot@users.noreply.github.com"
+          git add feed.xml
+          git diff --staged --quiet || git commit -m "Actualiza feed.xml [skip ci]"
+          git push
